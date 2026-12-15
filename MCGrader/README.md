@@ -1,4 +1,4 @@
-🔗 **[Click here to access the Live Tool](https://ycshea.github.io/school-admin/MCGrader/)** · 📖 **[User Guide (Google Doc)](https://docs.google.com/document/d/YOUR-GOOGLE-DOC-ID/edit)**
+🔗 **[Click here to access the Live Tool](https://ycshea.github.io/school-admin/MCGrader/)** · 📖 **[User Guide (Google Doc)](https://docs.google.com/document/d/1ayuaJ1GIlIRfJYqdfAbawPnXlqyIY0vHoqVI09Y6Kz8/edit)**
 
 # MC Answer Sheet Marker
 
@@ -26,7 +26,7 @@ Everything runs in your web browser on your own computer. **Scans are not upload
 4. Check the coloured rows, fix what is flagged, add remarks if you wish.
 5. **Export to Excel** and / or **Export marked sheets (PDF)**.
 
-See the **[User Guide](https://docs.google.com/document/d/YOUR-GOOGLE-DOC-ID/edit)** for the full walk-through.
+See the **[User Guide](https://docs.google.com/document/d/1ayuaJ1GIlIRfJYqdfAbawPnXlqyIY0vHoqVI09Y6Kz8/edit)** for the full walk-through.
 
 ## Row colours
 
