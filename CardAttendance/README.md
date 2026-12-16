@@ -1,4 +1,4 @@
-🔗 **Spreadsheet: https://docs.google.com/spreadsheets/d/1TwiC64KaG0Zk7HPsonFx9CaIN3QYcMGnbgeGgsQmzN8/edit?gid=205884407#gid=205884407** | **Web App: https://script.google.com/a/macros/hkugac.edu.hk/s/AKfycbwdsC5cZx5G9pt8D7aKB_vVOK3kSU4tIV3ycOS9p9FxDGejwAjyZiubpd3CVGWw2vcp/exec**
+🔗 **[Spreadsheet](https://docs.google.com/spreadsheets/d/1TwiC64KaG0Zk7HPsonFx9CaIN3QYcMGnbgeGgsQmzN8/edit?gid=205884407#gid=205884407)** | **[Web App](https://script.google.com/a/macros/hkugac.edu.hk/s/AKfycbwdsC5cZx5G9pt8D7aKB_vVOK3kSU4tIV3ycOS9p9FxDGejwAjyZiubpd3CVGWw2vcp/exec)**
 
 # Card Attendance System
 
@@ -26,7 +26,7 @@ Header rows are in **row 2** of `Card Number` and `Student list`.
 
 | Sheet | What it holds |
 |---|---|
-| **Card Number** | `UserLogin` (student number, s201234, any case) and `CardID`. One student can have several cards (for example a replacement). One card must belong to one student only. |
+| **Card Number** | `UserLogin` (student number, sxxxxxx, any case) and `CardID`. One student can have several cards (for example a replacement). One card must belong to one student only. |
 | **Student list** | `Student ID` (two columns with this name are fine, either may match), `Class`, `Class no`, `Eng Name` (or `Stud_Eng_Name`), `Chin_Name`, `House`. |
 | **Setting** | `B1` cutoff time, for example `08:00`. `B2` link to the Google Drive photo folder. `B3` seconds a result stays on screen (default 30, from 3 to 600). |
 | **Attendance Log** | Created automatically. See below. |
@@ -67,6 +67,19 @@ Put photos in one Drive folder and paste its link in `Setting!B2`. Name each fil
 ```
 "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" --kiosk --autoplay-policy=no-user-gesture-required --user-data-dir="C:\KioskProfile" "https://script.google.com/a/macros/hkugac.edu.hk/s/AKfycbwdsC5cZx5G9pt8D7aKB_vVOK3kSU4tIV3ycOS9p9FxDGejwAjyZiubpd3CVGWw2vcp/exec?loc=Main%20Gate"
 ```
+
+**What each part means**
+
+| Part | Meaning | Can it be left out? |
+|---|---|---|
+| `"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"` | Starts Chrome. Your path may differ (for example `Program Files` without `(x86)`). Keep whatever your Chrome shortcut already has. | **No** |
+| `--kiosk` | Full screen with no address bar or tabs. Exit with Alt + F4. | **Yes**, but then the page opens in a normal window. Fine for testing, not for the door. |
+| `--autoplay-policy=no-user-gesture-required` | Lets the beep play from the very first tap. | **Yes.** The first tap after a restart may then be silent. |
+| `--user-data-dir="C:\KioskProfile"` | Uses a separate Chrome profile in that folder, so the kiosk is kept apart from normal Chrome. Sign in to the school account once, and it is remembered. | **Yes**, but then close all Chrome windows first. If Chrome is already running, it may ignore `--kiosk`. |
+| `"https://script.google.com/…/exec?loc=Main%20Gate"` | The attendance web app. Always keep the quotation marks. | **No** (the part before `?`) |
+| `?loc=Main%20Gate` | The reader's location, saved in the **Location** column (K) of the log. `%20` means a space. | **Yes.** If left out, the location is recorded as "Main Gate". Use a different name for each reader, for example `?loc=Gym`. |
+
+The options must come **before** the web address.
 
 - **Start on boot:** put the shortcut in the folder opened by `Win + R` → `shell:startup`.
 - **Sign-in:** the door PC must be signed in to a school Google account.
