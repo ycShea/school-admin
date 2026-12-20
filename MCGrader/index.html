@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- ============================================================================
+     EASY TO CHANGE: the link to the user guide (Google Doc), shown beside "Scanning tips".
+     Replace the address between the quotes below, then save the file.
+     ============================================================================ -->
+<script>const USER_GUIDE_URL='https://docs.google.com/document/d/1ayuaJ1GIlIRfJYqdfAbawPnXlqyIY0vHoqVI09Y6Kz8/edit';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MC Answer Sheet Marker</title>
@@ -39,6 +44,8 @@ canvas{max-width:100%;border:1px solid var(--bd);border-radius:6px;margin-top:8p
 #res td.q{background:var(--redh)}
 #res td.dup{background:var(--redh);font-weight:700}
 .dupb{background:var(--red);border:1px solid #d33;border-radius:6px;padding:8px 12px;margin:0 0 8px;white-space:normal;line-height:1.9}
+.guide{display:inline-block;padding:8px 16px;border:1px solid var(--ac);border-radius:6px;color:var(--ac);text-decoration:none;font-size:15px}
+.guide:hover{background:rgba(26,95,180,.1)}
 .tips ul{margin:10px 0 0;padding-left:20px}.tips li{margin:3px 0}
 mark{background:var(--kbg);color:var(--kfg);padding:0 4px;border-radius:3px;font-weight:600}
 .lo{color:var(--ac);font-weight:600}.hi{color:var(--gc);font-weight:600}
@@ -61,6 +68,9 @@ td.g .pen{opacity:1}
 .idhl{margin:4px 0 2px 22px;font-size:12px}.idhl label{margin-right:10px;white-space:nowrap}
 .sugv{color:#d11;font-weight:700}
 .mini.acc{background:var(--g2);color:var(--fg);border:1px solid #2f6fdd}
+.rt{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.prog{background:transparent;color:var(--gc);border:2px solid #ef7d00;font-weight:600}
+.prog:hover:not(:disabled){background:rgba(239,125,0,.14)}
 .mini.pod{background:var(--g1);color:var(--fg);border:1px solid #ef7d00}
 .mini.pul{background:var(--g3);color:var(--fg);border:1px solid #8b3dd6}
 .mini.pu{background:#8b3dd6;color:#fff;border:0}
@@ -108,7 +118,8 @@ input[type=number]{width:70px;font:inherit;padding:3px 6px}
 <button id="newtest" class="alt">MARK A NEW TEST</button></div>
 
 <div class="card tips">
-<button type="button" id="tipsBtn" class="alt">▸ Scanning tips</button>
+<div class="row" style="margin-top:0"><button type="button" id="tipsBtn" class="alt">▸ Scanning tips</button>
+<a id="guideLink" class="guide" href="#" target="_blank" rel="noopener" title="Open the user guide (Google Doc) in a new tab">📖 User Guide (Google Doc)</a></div>
 <ul id="tipsList" hidden>
 <li><b>Resolution:</b> <mark>300 dpi</mark> (150 dpi is also OK; under 100 dpi is unreliable)</li>
 <li><b>Colour:</b> <mark>Grayscale</mark> (8-bit), not black-and-white</li>
@@ -143,6 +154,9 @@ input[type=number]{width:70px;font:inherit;padding:3px 6px}
 <button id="go" hidden>Mark sheets</button>
 <button id="exp" disabled>Export to Excel</button>
 <button id="pdfBtn" disabled>Export marked sheets (PDF)</button>
+<span class="rt"><button id="saveBtn" class="prog" type="button" disabled>Save progress</button>
+<button id="loadBtn" class="prog" type="button">Load progress</button><input type="file" id="loadFile" accept=".json,application/json" hidden>
+<label data-tip="Ticked: the file also keeps the small pictures (blank, double-marked and unclear-ID checks, and the student information), so you can carry on checking straight after loading. Unticked: the file is smaller, but those pictures show as 'picture unavailable' until you choose the original scan files again. Your answers, IDs, thresholds, corrections and remarks are always saved. The scan files themselves are never saved."><input type="checkbox" id="incPics" checked> Include pictures</label></span>
 </div>
 <div class="row" style="margin-top:6px"><label>File name <input type="text" id="fname" style="width:300px;font:inherit;padding:3px 6px"></label>
 <span class="mut">Examples: 2627_S5_Term_Exam_MC or 2627_S4_Final_Exam_MC. .xlsx, .pdf or .zip is added for you.</span></div>
@@ -164,6 +178,7 @@ input[type=number]{width:70px;font:inherit;padding:3px 6px}
 <label class="ropt0"><input type="radio" name="pdfmode" value="zip"> One PDF for each student (all in one .zip file)</label>
 <div class="ropt0">Quality: <select id="pdfDpi"><option value="150" selected>150 dpi (default)</option><option value="100">100 dpi (smaller files)</option></select></div>
 <div class="mut" style="margin:6px 0">Circle on the correct box: <b style="color:#16a34a">green</b> = correct, <b style="color:#dc2626">red</b> = wrong, <b style="color:#ef7d00">orange</b> = double marked, <b style="color:#8b3dd6">purple</b> = blank. The score goes in the MARKS box and your remarks in the free answer columns.</div>
+<div id="pdfLink" class="mut" hidden style="margin:6px 0">⚠ <span id="pdfLinkTxt"></span> <button id="pdfPick" class="mini" type="button">Choose scan files…</button></div>
 <div id="pdfMsg" class="mut" style="min-height:1.4em"></div>
 <div class="row"><button id="pdfGo" type="button">Export</button><button id="pdfCancel" class="alt" type="button">Cancel</button></div>
 </div></div>
@@ -179,6 +194,8 @@ const THRESHOLD_DEFAULT=0.2;
 // "Auto re-mark students with blank questions at 0.05": ticked when the page opens?  true = ticked (automatic), false = unticked
 const AUTO_005_DEFAULT=true;
 // Remarks that are ticked automatically for a student (you can still untick them)
+// Warn on MARK A NEW TEST when no Excel/PDF/zip has been exported yet, even if the progress was saved?  true = warn
+const WARN_IF_NOT_EXPORTED=true;
 const AUTO_BLANK_MIN=2;    // tick "Do not leave questions blank; try every question." when a student has this many blank answers or more
 const AUTO_DOUBLE_MIN=2;   // tick "Erase wrong answers completely with a clean rubber." when a student has this many double-marked answers or more
 const AUTO_BLANK_REMARK='Do not leave questions blank; try every question.';
@@ -186,6 +203,7 @@ const AUTO_DOUBLE_REMARK='Erase wrong answers completely with a clean rubber.';
 const ID_REMARK='Fill in Level, Class and Class No. carefully.';   // when ticked you can also circle the correct ID bubbles in the PDF
 // Should the "Scanning tips" box be open when the page opens?  true = open, false = closed
 const TIPS_OPEN_DEFAULT=false;
+// (The link to the user guide, USER_GUIDE_URL, is at the very top of this file.)
 // How to enlarge a picture in the results: 'click' = click the picture or its + icon (closes on click or Esc), 'hover' = enlarges while the mouse is over it
 const ZOOM_MODE='click';
 // Drag the page with the mouse to scroll (up/down and left/right)?  true = on, false = off (the button beside the results title switches it)
@@ -472,13 +490,15 @@ function drawOverlay(pg,r,thr){
 async function mark(){if(marking)return;marking=true;try{await mark1()}finally{marking=false}}
 async function mark1(){
   const files=[...$('#stuFiles').files],N=Math.min(80,+$('#nq').value||80),thr=$('#thr').value/100;
-  lastN=N;const before=results.length;let gridN=0,autoN=0;const processed=[];$('#go').disabled=true;$('#exp').disabled=true;
+  lastN=N;const before=results.length;let gridN=0,autoN=0,relinked=0,didMark=false;const processed=[];$('#go').disabled=true;$('#exp').disabled=true;
   const total=key.slice(0,N).filter(Boolean).length;
   for(const f of files){
+    const linked=results.filter(r=>!r.err&&!r.fileObj&&r.file===f.name);
+    if(linked.length){linked.forEach(r=>{r.fileObj=f});relinked+=linked.length;processed.push(f.name);continue}   // saved progress: just reconnect the scan
     if(results.some(r=>r.file===f.name)){
       if(!confirm(f.name+' is already in this test.\n\nOK = replace the earlier marking\nCancel = skip this file'))continue;
       results=results.filter(r=>r.file!==f.name)}
-    processed.push(f.name);status('Reading '+f.name+'…');await tick();
+    processed.push(f.name);didMark=true;status('Reading '+f.name+'…');await tick();
     let pages;try{pages=await loadPages(f)}catch(e){results.push({name:f.name,file:f.name,err:'Could not read file ('+e.message+')'});continue}
     for(const[pi,pg]of pages.entries()){
       status('Marking '+pg.name+'…');await tick();
@@ -492,13 +512,13 @@ async function mark1(){
       results.push(res);
     }
   }
-  refreshIds();dirty=true;render();
+  refreshIds();if(didMark)dirty=true;render();if(relinked)await ensureScans();
   const marked=processed.map(n=>({name:n,n:results.filter(r=>r.file===n).length})),nm=marked.map(m=>esc(m.name)),
     shown=nm.slice(0,10).join(', ')+(nm.length>10?` <span data-tip="${esc(marked.slice(10).map(m=>m.name).join(', '))}">+ ${nm.length-10} more</span>`:'');
   gridNote=(gridN?' '+gridN+' sheet(s) had no corner squares and were aligned using the answer boxes instead.':'')+(autoN?' '+autoN+' sheet(s) with blank questions were marked again at 0.05 automatically.':'');
   status('Done. '+filesLine()+gridNote);
   $('#stuFiles').value='';$('#go').disabled=true;$('#exp').disabled=!results.length;
-  $('#stuMsg').innerHTML=`<span class="done">Done.${marked.length?` (${marked.length} file${marked.length>1?'s':''} marked: ${shown})`:''}</span> To add more sheets to this test, <b>choose the next files here</b>.`;
+  $('#stuMsg').innerHTML=`<span class="done">Done.${marked.length?` (${marked.length} file${marked.length>1?'s':''} ${didMark?'marked':'connected to the saved progress'}: ${shown})`:''}</span> To add more sheets to this test, <b>choose the next files here</b>.`;
 }
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function stuMsg(bad=[]){
@@ -518,11 +538,11 @@ async function stuChosen(){
   if(tok!==loadTok)return;
   clearInterval(dotT);stuMsg(bad);if(key)mark();else waitKey=true;
 }
-let expState={xlsx:0,pdf:0,zip:0};
-function markExported(t){if(dirty)expState={xlsx:0,pdf:0,zip:0};expState[t]=1;dirty=false;updStat()}
+let expState={xlsx:0,pdf:0,zip:0,prog:0};
+function markExported(t){if(dirty)expState={xlsx:0,pdf:0,zip:0,prog:0};expState[t]=1;dirty=false;updStat()}
 function updStat(){
-  if(dirty)expState={xlsx:0,pdf:0,zip:0};   // something changed since the last export
-  const e=$('#exstat'),done=[expState.xlsx?'✓ Excel Exported':'',expState.pdf?'✓ PDF Exported':'',expState.zip?'✓ ZIP Exported':''].filter(Boolean);
+  if(dirty)expState={xlsx:0,pdf:0,zip:0,prog:0};   // something changed since the last export
+  const e=$('#exstat'),done=[expState.xlsx?'✓ Excel Exported':'',expState.pdf?'✓ PDF Exported':'',expState.zip?'✓ ZIP Exported':'',expState.prog?'✓ Progress saved':''].filter(Boolean);
   e.textContent=done.length?done.join('   '):'● Not exported yet';e.style.color=done.length?'var(--ok)':'var(--bad)';
   $('#keyFile').disabled=$('#nq').disabled=results.length>0}
 // default file name: <school year>_<level>_<exam>_MC
@@ -539,12 +559,16 @@ function updFname(){const el=$('#fname');if(!el||fnameTouched)return;const v=def
 function fileBase(){const n=($('#fname').value||'').trim().replace(/\.(xlsx|pdf|zip)$/i,'').replace(/[\\/:*?"<>|]+/g,'_');return n||defaultFname()}
 const updTpl=()=>{$('#tpl').textContent=key&&key.some(Boolean)?'Download the loaded key (Excel) – edit it, then load it again':'Download sample key (Excel)'};
 function reset(){fnameTouched=false;keyLevel=null;
-  key=null;keyName='';keyFile=null;results=[];dirty=false;expState={xlsx:0,pdf:0,zip:0};loadTok++;clearInterval(dotT);waitKey=false;
+  key=null;keyName='';keyFile=null;results=[];dirty=false;expState={xlsx:0,pdf:0,zip:0,prog:0};loadTok++;clearInterval(dotT);waitKey=false;
   $('#keyFile').value='';$('#stuFiles').value='';$('#stuMsg').textContent='No files chosen yet';$('#keyInfo').innerHTML='';$('#keyDetail').innerHTML='';
   $('#res').innerHTML='';rowCache=[];filterOn=false;filterSet=new Set();$('#fltBtn').textContent='Filter';$('#fltMsg').textContent='';gridNote='';$('#resCard').hidden=true;$('#remarkBar').hidden=true;$('#nq').value=80;status('');
-  $('#keyFile').disabled=$('#nq').disabled=false;$('#go').disabled=true;$('#exp').disabled=true;$('#pdfBtn').disabled=true;updFname();updTpl()}
+  $('#keyFile').disabled=$('#nq').disabled=false;$('#go').disabled=true;$('#exp').disabled=true;$('#pdfBtn').disabled=true;$('#saveBtn').disabled=true;updFname();updTpl()}
 function newTest(){
-  if(results.length&&dirty){$('#dmsg').textContent='You have '+results.length+' marked sheet(s) that haven’t been exported.';$('#dlg').classList.add('on')}
+  const exported=expState.xlsx||expState.pdf||expState.zip;
+  if(results.length&&dirty){$('#dmsg').textContent='You have '+results.length+' marked sheet(s) that haven’t been exported.';$('#d2').textContent='Discard and start new';$('#dlg').classList.add('on')}
+  else if(WARN_IF_NOT_EXPORTED&&results.length&&!exported){
+    $('#dmsg').textContent=(expState.prog?'Your progress is saved, but no':'No')+' Excel, PDF or zip has been exported yet. '+(expState.prog?'You can load the progress file later.':'The sheets came from a saved progress file.');
+    $('#d2').textContent='Start new anyway';$('#dlg').classList.add('on')}
   else reset()}
 const IDF={level:'Level',cls:'Class',no:'Class No'};
 const NORM={level:v=>{const m=v.trim().toUpperCase().match(/^S?([1-6])$/);return m?'S'+m[1]:null},
@@ -718,7 +742,7 @@ function render(aIdx){
   const vis=(r,i)=>!filterOn||filterSet.has(i)||(i>=filterN&&(r.err||r.notes.length>0)),
     rowHtml=(r,i)=>r.err?`<tr data-row="${i}" class="flag${vis(r,i)?'':' hid'}"><td>${i+1}</td><td>${r.name}</td><td colspan="6" class="bad">${r.err}</td></tr>`
     :`<tr data-row="${i}" class="${rowClass(r)||'clean'}${vis(r,i)?'':' hid'}"><td>${i+1}</td><td>${r.name}</td>${cell(r,i,'level')}${cell(r,i,'cls')}${cell(r,i,'no')}<td><b>${r.score}</b> / ${r.total}</td><td class="wn">${notesHtml(r,i)}</td><td class="wr">${remarksHtml(r,i)}</td></tr>`;
-  $('#pdfBtn').disabled=!results.length;updFname();
+  $('#pdfBtn').disabled=!results.length;$('#saveBtn').disabled=!results.length;updFname();
   const need=results.filter(r=>r.err||r.notes.length).length;$('#fltMsg').textContent=(filterOn?'Showing ':'')+need+' of '+results.length+' sheets that need checking';
   $('#fltBtn').textContent=filterOn?'Unfilter':'Filter';$('#fltBtn').title=filterOn?'Click to show everyone.':'Show only the students who need checking.';
   const rows=results.map(rowHtml),trs=[...t.querySelectorAll('tr[data-row]')];
@@ -796,7 +820,8 @@ const pdfOrder=list=>[...list].sort((a,b)=>{const p=pdfSortKey(a),q=pdfSortKey(b
 function dlBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000)}
 async function exportPdf(mode,dpi,say){
   if(!window.jspdf||(mode==='zip'&&!window.JSZip))throw new Error('The PDF library could not be loaded. Check your internet connection and reload the page.');
-  const list=results.filter(r=>!r.err&&r.fileObj),jpg=new Map(),failed=[],byFile=new Map();
+  const list=results.filter(r=>!r.err&&r.fileObj),jpg=new Map(),failed=[],byFile=new Map(),unlinked=results.filter(r=>!r.err&&!r.fileObj).length;
+  if(!list.length)throw new Error(unlinked?'The scan files are not connected yet. Choose the original scan files again (step 2; the page matches them by file name), then export.':'There are no sheets to export.');
   list.forEach(r=>{if(!byFile.has(r.fileObj))byFile.set(r.fileObj,[]);byFile.get(r.fileObj).push(r)});
   let n=0;
   for(const[f,rs]of byFile){
@@ -826,9 +851,44 @@ async function exportPdf(mode,dpi,say){
     }
     say('Zipping…');await tick();dlBlob(await zip.generateAsync({type:'blob'}),fileBase()+'.zip');
   }
-  return{done:ordered.length,failed};
+  return{done:ordered.length,failed,skipped:unlinked};
 }
 
+// ---------- save / load progress ----------
+// only the pictures that are on screen now (clean sheets need none), which keeps the file small
+const needPics=r=>{const c={};if(r.idimgs.length&&r.crops.info)c.info=r.crops.info;[...r.dbl,...r.blankImgs,...r.faintImgs].forEach(d=>{const k='q'+(d.q-1);if(r.crops[k])c[k]=r.crops[k]});return c};
+async function saveProgress(){
+  const pics=$('#incPics').checked,rnd=a=>a.map(v=>+v.toFixed(3));
+  const data={app:'mc-marker',version:1,saved:new Date().toISOString(),key,keyName,keyLevel,lastN,thr:+($('#thr').value/100),auto05:$('#auto05').checked,fname:$('#fname').value,fnameTouched,pictures:pics,
+    rows:results.map(r=>r.err?{err:r.err,name:r.name,file:r.file}:{name:r.name,file:r.file,pi:r.pi,vals:r.vals.map(rnd),idv:{lv:rnd(r.idv.lv),c1:rnd(r.idv.c1),c2:rnd(r.idv.c2),t:rnd(r.idv.t),u:rnd(r.idv.u)},base:+r.base.toFixed(4),
+      thr:r.thr,thr0:r.thr0,manual:!!r.manual,auto05:!!r.auto05,autoTick:!!r.autoTick,ovr:r.ovr,lock:r.lock,level:r.level,cls:r.cls,no:r.no,idHist:r.idHist||{},idhl:r.idhl||null,
+      rsel:r.rsel||[],rdeny:r.rdeny||[],rtext:r.rtext||'',hideBlank:!!r.hideBlank,crops:pics?needPics(r):{},head:pics?(r.head||null):null})};
+  const name=fileBase()+'_progress.json',blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  if(window.showSaveFilePicker){   // Chrome / Edge: the normal "Save as" window; choosing an existing file asks whether to replace it
+    try{
+      const h=await showSaveFilePicker({suggestedName:name,types:[{description:'Progress file (.json)',accept:{'application/json':['.json']}}]});
+      const w=await h.createWritable();await w.write(blob);await w.close();
+      markExported('prog');status('Progress saved as '+h.name+'.');return;
+    }catch(e){if(e&&e.name==='AbortError')return;}   // cancelled: nothing saved. Any other problem: fall back to a normal download
+  }
+  dlBlob(blob,name);markExported('prog');   // other browsers: a normal download (turn on "Ask where to save each file" in the browser settings to choose the folder)
+}
+async function loadProgress(file){
+  let d;try{d=JSON.parse(await file.text())}catch(e){alert('This is not a progress file.');return}
+  if(d.app!=='mc-marker'||!Array.isArray(d.rows)||!Array.isArray(d.key)){alert('This does not look like a progress file saved by this page.');return}
+  if(results.length&&!confirm('Loading this file replaces the sheets that are in this test now.\n\nOK = load it\nCancel = keep working here'))return;
+  reset();
+  key=d.key;keyName=d.keyName||'';keyLevel=d.keyLevel||null;lastN=d.lastN||80;$('#nq').value=lastN;
+  const t=d.thr||THRESHOLD_DEFAULT;$('#thr').value=Math.round(t*100);$('#thrv').textContent=t.toFixed(2);$('#auto05').checked=!!d.auto05;
+  if(d.fname){$('#fname').value=d.fname;fnameTouched=!!d.fnameTouched}
+  results=d.rows.map(x=>x.err?{...x}:Object.assign({fileObj:null,c:null,sug:{},crops:{},head:null},x));
+  results.forEach(r=>{if(!r.err){r.crops=r.crops||{};recompute(r)}});
+  refreshIds();dirty=false;$('#resCard').hidden=false;render();updTpl();
+  $('#keyInfo').innerHTML='<span class="ok">✓ Key loaded from the saved progress: '+key.filter(Boolean).length+' answers</span>';
+  const n=results.filter(r=>!r.err).length,miss=!d.pictures;
+  status('Progress loaded: '+n+' sheet(s).'+(miss?' The file has no pictures. Choose the original scan files again to bring the pictures back (nothing is marked again).':' To export the PDF, choose the original scan files again.'));
+  $('#stuMsg').innerHTML='<span class="done">Progress loaded.</span> To get the pictures back or export the PDF, <b>choose the original scan files again</b>; nothing is marked again.';
+}
 const nt=r=>remarkText(r);
 const qNums=(r,test)=>{const o=[];for(let q=0;q<lastN;q++)if(test(r.ans[q],q))o.push(String(q+1).padStart(2,'0'));return o.join(', ')};
 // remarks without the generated "Q.. are double marked / blank" lines (those have their own columns)
@@ -921,7 +981,7 @@ async function exportXlsx(){
 
 $('#keyFile').onchange=e=>{keyFile=e.target.files[0];loadKey()};
 $('#stuFiles').onchange=stuChosen;
-const setTips=o=>{$('#tipsList').hidden=!o;$('#tipsBtn').textContent=(o?'▾':'▸')+' Scanning tips'};setTips(TIPS_OPEN_DEFAULT);$('#tipsBtn').onclick=()=>setTips($('#tipsList').hidden);
+const setTips=o=>{$('#tipsList').hidden=!o;$('#tipsBtn').textContent=(o?'▾':'▸')+' Scanning tips'};setTips(TIPS_OPEN_DEFAULT);$('#guideLink').href=USER_GUIDE_URL;$('#tipsBtn').onclick=()=>setTips($('#tipsList').hidden);
 $('#auto05').checked=AUTO_005_DEFAULT;
 $('#tipThr').textContent=(Math.round(THRESHOLD_DEFAULT*100)/100).toFixed(2);$('#thr').value=Math.round(THRESHOLD_DEFAULT*100);$('#thrv').textContent=(Math.round(THRESHOLD_DEFAULT*100)/100).toFixed(2);
 $('#thr').oninput=e=>{$('#thrv').textContent=(e.target.value/100).toFixed(2);updRemark()};
@@ -999,12 +1059,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')zm.classList.remove(
 const chkTop=()=>{const b=$('#exp').getBoundingClientRect();$('#topBtn').hidden=!(scrollY>200&&b.bottom<0)};
 addEventListener('scroll',chkTop,{passive:true});addEventListener('resize',chkTop);
 $('#topBtn').onclick=()=>$('#step2').scrollIntoView({behavior:'smooth',block:'start'});
-$('#pdfBtn').onclick=()=>{$('#pdfMsg').textContent='';$('#pdfDlg').classList.add('on')};
+$('#pdfBtn').onclick=()=>{$('#pdfMsg').textContent='';
+  const un=results.filter(r=>!r.err&&!r.fileObj).length;$('#pdfLink').hidden=!un;
+  if(un)$('#pdfLinkTxt').textContent=un+' of '+results.filter(r=>!r.err).length+' sheet(s) came from saved progress and need their original scan files before they can be drawn.';
+  $('#pdfDlg').classList.add('on')};
+$('#pdfPick').onclick=()=>{$('#pdfDlg').classList.remove('on');$('#stuFiles').click()};
 $('#pdfCancel').onclick=()=>$('#pdfDlg').classList.remove('on');
 $('#pdfGo').onclick=async()=>{
   const mode=document.querySelector('input[name=pdfmode]:checked').value,dpi=+$('#pdfDpi').value,say=t=>$('#pdfMsg').textContent=t;
   $('#pdfGo').disabled=true;$('#pdfCancel').disabled=true;
-  try{const o=await exportPdf(mode,dpi,say);markExported(mode==='zip'?'zip':'pdf');say('Done: '+o.done+' sheet(s) exported.'+(o.failed.length?' Could not draw: '+o.failed.join(', ')+'.':''))}
+  try{const o=await exportPdf(mode,dpi,say);markExported(mode==='zip'?'zip':'pdf');say('Done: '+o.done+' sheet(s) exported.'+(o.failed.length?' Could not draw: '+o.failed.join(', ')+'.':'')+(o.skipped?' '+o.skipped+' sheet(s) were skipped because their scan files are not connected.':''))}
   catch(e){say('⚠ '+e.message)}
   $('#pdfGo').disabled=false;$('#pdfCancel').disabled=false};
 $('#dupBanner').addEventListener('click',e=>{const b=e.target.closest('[data-gorow]');if(!b)return;
@@ -1012,7 +1076,10 @@ $('#dupBanner').addEventListener('click',e=>{const b=e.target.closest('[data-gor
 $('#fltBtn').onclick=()=>{
   filterOn=!filterOn;
   if(filterOn){filterSet=new Set();results.forEach((r,i)=>{if(r.err||r.notes.length)filterSet.add(i)});filterN=results.length}   // the list is fixed now, so rows do not vanish while you fix them
-  $('#fltBtn').textContent=filterOn?'Unfilter':'Filter';render()};$('#remark').onclick=remarkAll;
+  $('#fltBtn').textContent=filterOn?'Unfilter':'Filter';render()};$('#saveBtn').onclick=saveProgress;
+$('#loadBtn').onclick=()=>$('#loadFile').click();
+$('#loadFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await loadProgress(f)};
+$('#remark').onclick=remarkAll;
 $('#fname').addEventListener('input',()=>{fnameTouched=$('#fname').value.trim()!==''});
 $('#fname').addEventListener('change',()=>{if(!$('#fname').value.trim()){fnameTouched=false;updFname()}});
 updFname();

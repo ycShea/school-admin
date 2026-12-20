@@ -105,7 +105,13 @@ To update the tool, replace `index.html` and commit. Hard-refresh (Ctrl+F5) to c
 
 ### Settings
 
-Near the top of the `<script>` in `index.html`:
+**The User Guide link** (the Google Doc shown beside *Scanning tips*) is in the very first lines of `index.html`, so it is easy to change:
+
+```html
+<script>const USER_GUIDE_URL='https://docs.google.com/document/d/1ayuaJ1GIlIRfJYqdfAbawPnXlqyIY0vHoqVI09Y6Kz8/edit';</script>
+```
+
+The other settings are near the top of the main `<script>` in `index.html`:
 
 ```js
 const ATTACH_HEADER_DEFAULT=false;  // true = add a "Results with images" sheet (name pictures) to the Excel file
